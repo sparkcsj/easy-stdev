@@ -3,201 +3,290 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>데이터 분석의 핵심: 표준편차 마스터 가이드</title>
+    <title>데이터 분석 마스터 가이드</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- MathJax for professional mathematical rendering -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>
         window.MathJax = {
-            tex: {
-                inlineMath: [['$', '$'], ['\\(', '\\)']],
-                displayMath: [['$$', '$$'], ['\\[', '\\]']],
-                processEscapes: true
-            }
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] }
         };
     </script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; color: #334155; }
-        .chart-container { position: relative; width: 100%; max-width: 600px; margin: auto; height: 300px; }
-        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
-        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #4f46e5; cursor: pointer; margin-top: -8px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #e2e8f0; border-radius: 3px; }
+        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .step-card { background: white; border-radius: 1.5rem; border: 1px solid #e2e8f0; overflow: hidden; transition: transform 0.2s; }
+        .formula-container { background: #f1f5f9; border-radius: 0.75rem; padding: 1.25rem; margin: 1rem 0; font-family: 'Cambria', serif; }
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; }
+        .visual-bar { width: 10px; border-radius: 5px; background: #6366f1; transition: height 0.3s ease; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+            background: #6366f1; cursor: pointer; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .data-table th { background-color: #f8fafc; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.75rem; border-bottom: 2px solid #e2e8f0; }
+        .data-table td { padding: 1rem 0.75rem; border-bottom: 1px solid #f1f5f9; font-size: 0.875rem; }
     </style>
 </head>
-<body class="antialiased mathjax-full">
+<body class="p-4 md:p-8">
 
-    <nav class="bg-white shadow-sm sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
-            <div class="flex items-center gap-2">
-                <span class="text-2xl">📈</span>
-                <span class="font-bold text-xl text-slate-800">Data Analytics 101</span>
-            </div>
-            <div class="flex space-x-6 text-sm font-medium text-slate-500">
-                <a href="#concept" class="hover:text-indigo-600 transition-colors">기초 수식</a>
-                <a href="#analysis" class="hover:text-indigo-600 transition-colors">실무 활용</a>
-                <a href="#simulator" class="text-indigo-600 font-bold">Z-Score 시뮬레이터</a>
-            </div>
-        </div>
-    </nav>
+    <div class="max-w-5xl mx-auto space-y-12 text-left">
+        <!-- 메인 헤더 -->
+        <header class="text-left py-10">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">데이터 분석 실무 가이드</h1>
+            <p class="text-slate-500 italic">표준편차의 정의부터 Z-점수의 마법까지</p>
+        </header>
 
-    <header class="bg-slate-900 text-white py-20 border-b border-white/10">
-        <div class="max-w-5xl mx-auto px-4 text-center">
-            <h1 class="text-4xl sm:text-6xl font-extrabold mb-6 tracking-tight">데이터의 '성격'을 결정하는 <span class="text-indigo-400">$\sigma$</span></h1>
-            <p class="text-lg sm:text-xl text-slate-400 max-w-3xl mx-auto">평균은 위치를, 표준편차는 데이터 분석의 품질과 신뢰도를 결정합니다.</p>
-        </div>
-    </header>
-
-    <main class="max-w-5xl mx-auto px-4 py-16 space-y-32">
-
-        <!-- 1. 수학적 정의 -->
-        <section id="concept" class="scroll-mt-24">
-            <div class="mb-12 text-center lg:text-left">
-                <h2 class="text-3xl font-bold mb-4 italic">Step 1. 기초 개념 정복하기</h2>
-                <p class="text-slate-600">데이터가 어떻게 흩어져 있는지 측정하는 3단계 논리입니다.</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-                <div class="space-y-8">
-                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-blue-500">
-                        <h4 class="font-bold text-blue-600 mb-2">1단계: 편차 (Deviation)</h4>
-                        <div class="text-xl font-mono mb-3 bg-slate-50 p-2 rounded">$(x - m)$</div>
-                        <p class="text-sm text-slate-600 leading-relaxed">
-                            <strong>"내 점수 - 평균"</strong>입니다. 마이너스가 나올 수 있으며, 다 더하면 0이 되어버려 퍼짐 정도를 측정하기 어렵습니다.
-                        </p>
-                    </div>
-
-                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-purple-500">
-                        <h4 class="font-bold text-purple-600 mb-2">2단계: 분산 (Variance)</h4>
-                        <div class="text-xl font-mono mb-3 bg-slate-50 p-2 rounded">$\sigma^2 = \frac{\sum (x-m)^2}{n}$</div>
-                        <p class="text-sm text-slate-600 leading-relaxed">
-                            마이너스를 없애기 위해 <strong>편차를 제곱</strong>해서 평균 낸 값입니다. 덩치가 커진 상태라 단위가 원본과 달라집니다.
-                        </p>
-                    </div>
-
-                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-500">
-                        <h4 class="font-bold text-emerald-600 mb-2">3단계: 표준편차 (Standard Deviation)</h4>
-                        <div class="text-xl font-bold font-mono mb-3 bg-slate-50 p-2 rounded">$\sigma = \sqrt{\sigma^2}$</div>
-                        <p class="text-sm text-slate-600 leading-relaxed">
-                            분산에 루트를 씌워 원래 단위로 되돌린 값입니다. <strong>"평균적인 벌어짐 정도"</strong>를 뜻합니다.
-                        </p>
+        <!-- 섹션 1: 정체성 -->
+        <section class="bg-white rounded-[2rem] p-8 border border-slate-200 shadow-sm">
+            <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <span class="text-2xl">🔍</span> 표준편차의 정체
+            </h2>
+            <p class="text-lg text-slate-700 leading-relaxed mb-8">
+                표준편차는 <span class="text-indigo-600 font-bold">"평균으로부터 얼마나 떨어져 있니?"</span>를 묻는 지표입니다.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-6 rounded-2xl bg-indigo-50 border border-indigo-100">
+                    <h4 class="font-bold text-indigo-900 mb-2">표준편차가 작다 (🏡)</h4>
+                    <p class="text-sm text-indigo-700 mb-4">데이터들이 평균에 옹기종기 모여 있는 안정적인 상태</p>
+                    <div class="flex items-end gap-1 h-12 justify-center">
+                        <div class="visual-bar" style="height: 70%"></div>
+                        <div class="visual-bar" style="height: 75%"></div>
+                        <div class="visual-bar" style="height: 72%"></div>
+                        <div class="visual-bar" style="height: 80%"></div>
+                        <div class="visual-bar" style="height: 74%"></div>
                     </div>
                 </div>
-
-                <div class="sticky top-24 bg-white p-8 rounded-2xl border border-slate-100 shadow-sm text-left">
-                    <label class="block text-sm font-semibold text-slate-700 mb-4">표준편차($\sigma$) 조절에 따른 분포 시각화</label>
-                    <input type="range" id="sdSlider" min="5" max="35" value="15" class="mb-6">
-                    <div class="chart-container">
-                        <canvas id="conceptChart"></canvas>
+                <div class="p-6 rounded-2xl bg-orange-50 border border-orange-100">
+                    <h4 class="font-bold text-orange-900 mb-2">표준편차가 크다 (🏃‍♂️)</h4>
+                    <p class="text-sm text-orange-700 mb-4">데이터들이 제각각 멀리 퍼져 있는 들쭉날쭉한 상태</p>
+                    <div class="flex items-end gap-1 h-12 justify-center">
+                        <div class="visual-bar" style="height: 30%"></div>
+                        <div class="visual-bar" style="height: 90%"></div>
+                        <div class="visual-bar" style="height: 50%"></div>
+                        <div class="visual-bar" style="height: 85%"></div>
+                        <div class="visual-bar" style="height: 20%"></div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 2. 데이터 분석 실무 적용 -->
-        <section id="analysis" class="scroll-mt-24">
-            <h2 class="text-3xl font-bold mb-10 text-center">Step 2. 데이터 분석 실무 적용</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div class="p-8 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-red-300 transition-all group text-left">
-                    <div class="w-12 h-12 bg-red-100 text-red-600 rounded-lg flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform">⚠️</div>
-                    <h4 class="font-bold text-xl mb-3">이상치 판별 ($3\sigma$)</h4>
-                    <p class="text-sm text-slate-500 leading-relaxed mb-4 italic">"정규분포 데이터의 99.7%는 $m \pm 3\sigma$ 안에 있습니다."</p>
-                    <div class="bg-red-50 p-4 rounded-lg text-xs text-red-800 space-y-2">
-                        <p><strong>🏢 편의점 예시:</strong></p>
-                        <p>평균 100명, 표준편차 10명일 때 140명이 왔다면? $3\sigma$(30명)를 넘은 이상치입니다. 분석에서 제외하거나 특이 원인을 찾아야 합니다.</p>
+        <!-- 섹션 2: 3단계 논리 -->
+        <section class="space-y-6">
+            <h2 class="text-xl font-bold flex items-center gap-2">
+                <span class="text-2xl">📝</span> 데이터 측정 3단계 논리
+            </h2>
+            <div class="grid grid-cols-1 gap-4">
+                <div class="step-card p-6 border-l-4 border-blue-500">
+                    <h3 class="font-bold text-blue-600 mb-2">1단계: 편차 (Deviation)</h3>
+                    <div class="formula-container text-2xl text-center">$(x - m)$</div>
+                    <p class="text-slate-600 text-sm">"내 점수 - 평균"입니다. 다 더하면 0이 되어버려 평균적인 퍼짐을 알 수 없습니다.</p>
+                </div>
+                <div class="step-card p-6 border-l-4 border-purple-500">
+                    <h3 class="font-bold text-purple-600 mb-2">2단계: 분산 (Variance)</h3>
+                    <div class="formula-container text-xl text-center">$\sigma^2 = \frac{\sum(x-m)^2}{n}$</div>
+                    <p class="text-slate-600 text-sm">마이너스를 없애려 <strong>제곱</strong>한 평균값입니다. 단위가 달라져서 직관성이 떨어집니다.</p>
+                </div>
+                <div class="step-card p-6 border-l-4 border-emerald-500">
+                    <h3 class="font-bold text-emerald-600 mb-2">3단계: 표준편차 (Standard Deviation)</h3>
+                    <div class="formula-container text-2xl text-center">$\sigma = \sqrt{\sigma^2}$</div>
+                    <p class="text-slate-600 text-sm">다시 루트를 씌워 <strong>실제 단위</strong>로 되돌린 값입니다. "평균적인 벌어짐"을 뜻합니다.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 섹션 3: 마법의 구간 규칙 (신규 보강) -->
+        <section class="bg-white rounded-[2rem] p-8 border border-slate-200 shadow-sm">
+            <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <span class="text-2xl">📏</span> 마법의 구간 규칙: "어디까지가 정상인가?"
+            </h2>
+            <p class="text-slate-600 mb-6 leading-relaxed text-sm">정규분포(종 모양)에서는 보폭($\sigma$)에 따라 데이터가 포함되는 비율이 수학적으로 지정되어 있습니다.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div class="text-indigo-600 font-bold mb-1">1보폭 구간 ($\pm 1\sigma$)</div>
+                    <div class="text-2xl font-black mb-2">약 68%</div>
+                    <p class="text-xs text-slate-500">보통 "대부분의 사람"이 속하는 평범한 범위입니다. (예: 72점 평균에 편차 15점이면 57~87점 사이)</p>
+                </div>
+                <div class="p-5 bg-blue-50 rounded-2xl border border-blue-100">
+                    <div class="text-blue-600 font-bold mb-1">1.96보폭 구간 ($\pm 1.96\sigma$)</div>
+                    <div class="text-2xl font-black mb-2">정확히 95%</div>
+                    <p class="text-xs text-slate-500 font-semibold">여론조사의 표준! "100번 중 95번은 정답이 이 그물 안에 있다"는 확신을 줍니다.</p>
+                </div>
+                <div class="p-5 bg-purple-50 rounded-2xl border border-purple-100">
+                    <div class="text-purple-600 font-bold mb-1">3보폭 구간 ($\pm 3\sigma$)</div>
+                    <div class="text-2xl font-black mb-2">약 99.7%</div>
+                    <p class="text-xs text-slate-500">거의 예외 없는 전체를 의미합니다. (거의 모든 사람이 들어오는 구간)</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full data-table">
+                    <thead>
+                        <tr>
+                            <th>보폭의 수 (Z-점수)</th>
+                            <th>데이터 포함 비율</th>
+                            <th>통계적 의미 요약</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold">$\pm 1\sigma$</td>
+                            <td class="font-bold italic">약 68%</td>
+                            <td class="text-slate-600">대부분의 평범한 사람들이 모여 있는 구간</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-blue-600">$\pm 1.96\sigma$</td>
+                            <td class="font-bold italic text-blue-600 underline">정확히 95%</td>
+                            <td class="text-slate-600 font-semibold">여론조사 신뢰 수준의 표준 (가장 많이 쓰임)</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold">$\pm 2\sigma$</td>
+                            <td class="font-bold italic">약 95.4%</td>
+                            <td class="text-slate-600">$1.96\sigma$와 거의 비슷하지만 계산 편의상 쓰기도 함</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold">$\pm 3\sigma$</td>
+                            <td class="font-bold italic text-rose-600">약 99.7%</td>
+                            <td class="text-slate-600 font-bold">거의 모든 사람(전체)이 들어오는 구간</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 섹션 4: 실무 적용 -->
+        <section class="space-y-6">
+            <h2 class="text-center text-2xl font-black text-slate-800 italic underline decoration-indigo-200">Step 2. 데이터 분석 실무 적용</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
+                    <span class="text-3xl mb-4 block">⚠️</span>
+                    <h4 class="text-xl font-bold mb-3">이상치 판별 ($3\sigma$)</h4>
+                    <p class="text-slate-500 text-sm italic mb-4">정규분포 데이터의 99.7%는 $m \pm 3\sigma$ 안에 있습니다.</p>
+                    <div class="bg-rose-50 p-4 rounded-xl text-xs text-rose-800">
+                        평균 100명, $\sigma=10$일 때 140명이 왔다면? $3\sigma$를 벗어난 특이 케이스입니다.
                     </div>
                 </div>
-
-                <div class="p-8 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-indigo-300 transition-all group text-left">
-                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform">⚖️</div>
-                    <h4 class="font-bold text-xl mb-3">데이터 스케일링</h4>
-                    <p class="text-sm text-slate-500 leading-relaxed mb-4 italic">"단위가 다른 데이터를 공평하게 맞추는 작업입니다."</p>
-                    <div class="bg-indigo-50 p-4 rounded-lg text-xs text-indigo-800 space-y-2">
-                        <p><strong>🍎 과일 가게 예시:</strong></p>
-                        <p>무게(300g)와 당도(12Brix)는 단위가 다릅니다. 표준편차를 이용해 둘 다 평균 0, 편차 1로 바꾸면 공정하게 비교할 수 있습니다.</p>
+                <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
+                    <span class="text-3xl mb-4 block">⚖️</span>
+                    <h4 class="text-xl font-bold mb-3">데이터 스케일링</h4>
+                    <p class="text-slate-500 text-sm italic mb-4">서로 다른 단위를 공평하게 비교하기 위해 Z-점수를 활용합니다.</p>
+                    <div class="bg-indigo-50 p-4 rounded-xl text-xs text-indigo-800">
+                        몸무게와 키, 당도와 무게 등 단위가 다른 값을 평균 0, 편차 1로 표준화합니다.
                     </div>
                 </div>
-
-                <div class="p-8 bg-white border border-slate-200 rounded-2xl shadow-sm hover:border-emerald-300 transition-all group text-left">
-                    <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform">🎯</div>
-                    <h4 class="font-bold text-xl mb-3">신뢰 구간 ($1.96\sigma$)</h4>
-                    <p class="text-sm text-slate-500 leading-relaxed mb-4 italic">"나의 예측이 얼마나 정확한지 범위를 정합니다."</p>
-                    <div class="bg-emerald-50 p-4 rounded-lg text-xs text-emerald-800 space-y-2">
-                        <p><strong>🗳️ 여론 조사 예시:</strong></p>
-                        <p>95% 신뢰수준에서 오차범위를 정할 때 $1.96\sigma$를 사용합니다. 표준편차가 작을수록 예측이 더 촘촘하고 정확해집니다.</p>
+                <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
+                    <span class="text-3xl mb-4 block">🎯</span>
+                    <h4 class="text-xl font-bold mb-3">신뢰 구간 ($1.96\sigma$)</h4>
+                    <p class="text-slate-500 text-sm italic mb-4">여론조사 등에서 오차 범위를 결정하는 기준입니다.</p>
+                    <div class="bg-emerald-50 p-4 rounded-xl text-xs text-emerald-800">
+                        95% 신뢰 수준은 평균으로부터 $1.96\sigma$만큼의 거리를 의미합니다.
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 3. Z-Score Simulator & Guide (보강됨) -->
-        <section id="simulator" class="scroll-mt-24">
-            <div class="bg-indigo-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32"></div>
-                
-                <div class="max-w-3xl relative z-10 text-left mb-12">
-                    <h2 class="text-3xl font-bold mb-4">Step 3. 표준화(Z-Score) 및 이상치 판별 가이드</h2>
-                    <p class="text-indigo-200 mb-8">내 데이터가 집단 내에서 얼마나 '특이한지' Z-점수로 확인해보세요.</p>
-                    
-                    <!-- 신규 가이드 섹션 -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-                        <div class="bg-white/10 p-5 rounded-xl border border-white/20">
-                            <h5 class="font-bold text-indigo-300 mb-3">📍 Z-Score 정상 범위 가이드</h5>
-                            <ul class="space-y-2 text-indigo-100">
-                                <li>• <strong>$|Z| \le 1.96$ :</strong> 정상 (하위 95% 범위)</li>
-                                <li>• <strong>$2 < |Z| < 3$ :</strong> 주의 (조금 특이함)</li>
-                                <li>• <strong>$|Z| \ge 3$ :</strong> 이상치 (극히 드문 사례)</li>
-                            </ul>
+        <!-- 섹션 5: 시각화 및 계산기 -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 시뮬레이터 -->
+            <div class="bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm">
+                <h3 class="font-bold mb-4 flex items-center gap-2">📊 $\sigma$ 조절 분포 시뮬레이션</h3>
+                <input type="range" id="sdSlider" min="5" max="30" value="15" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer mb-8">
+                <div class="h-48">
+                    <canvas id="distChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 실시간 계산기 -->
+            <div class="bg-indigo-900 rounded-[2rem] p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 opacity-5 text-9xl font-black">Z</div>
+                <h3 class="font-bold mb-6 italic underline decoration-indigo-400">Z-Score Scanner</h3>
+                <div class="space-y-4 relative z-10">
+                    <div class="grid grid-cols-2 gap-4 text-xs">
+                        <div class="space-y-1">
+                            <label class="text-indigo-300 font-bold uppercase">Mean ($m$)</label>
+                            <input type="number" id="mIn" value="70" class="w-full bg-white/10 p-3 rounded-xl border border-white/20 outline-none">
                         </div>
-                        <div class="bg-white/10 p-5 rounded-xl border border-white/20">
-                            <h5 class="font-bold text-indigo-300 mb-3">📝 실제 계산 예시 (평균 70, 편차 10)</h5>
-                            <ul class="space-y-2 text-indigo-100">
-                                <li>• <strong>철수(85점):</strong> $(85-70)/10 = 1.5$ (정상)</li>
-                                <li>• <strong>영희(100점):</strong> $(100-70)/10 = 3.0$ (이상치)</li>
-                            </ul>
+                        <div class="space-y-1">
+                            <label class="text-indigo-300 font-bold uppercase">Stdev ($\sigma$)</label>
+                            <input type="number" id="sIn" value="10" class="w-full bg-white/10 p-3 rounded-xl border border-white/20 outline-none">
                         </div>
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
-                    <div class="space-y-6 text-left">
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs uppercase tracking-wider text-indigo-300 mb-2">집단 평균 ($m$)</label>
-                                <input type="number" id="inputMean" value="70" class="w-full bg-white/10 border border-white/20 rounded-lg py-3 px-4 focus:bg-white/20 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs uppercase tracking-wider text-indigo-300 mb-2">표준편차 ($\sigma$)</label>
-                                <input type="number" id="inputSD" value="10" class="w-full bg-white/10 border border-white/20 rounded-lg py-3 px-4 focus:bg-white/20 outline-none">
-                            </div>
-                        </div>
+                    <div class="space-y-1">
+                        <label class="text-xs text-indigo-300 font-bold uppercase">Your Value ($x$)</label>
+                        <input type="number" id="xIn" value="85" class="w-full bg-white/10 p-3 rounded-xl border border-white/20 text-xl font-bold outline-none">
+                    </div>
+                    <div class="pt-4 flex justify-between items-end border-t border-white/10">
                         <div>
-                            <label class="block text-xs uppercase tracking-wider text-indigo-300 mb-2">데이터 값 ($x$)</label>
-                            <input type="number" id="inputX" value="85" class="w-full bg-white/10 border border-white/20 rounded-lg py-3 px-4 focus:bg-white/20 outline-none">
+                            <span class="text-xs text-indigo-200 font-mono">Z = (x-m)/σ</span>
+                            <div id="zRes" class="text-5xl font-black">1.50</div>
                         </div>
-                        <button id="calcZBtn" class="w-full bg-indigo-500 hover:bg-indigo-400 py-4 rounded-lg font-bold transition-all shadow-lg active:scale-95">데이터 스캔 실행</button>
-                    </div>
-
-                    <div id="zResultCard" class="bg-white/10 backdrop-blur-xl border border-white/20 p-8 rounded-2xl text-center border-t-4 border-t-emerald-500 transition-all">
-                        <p class="text-sm text-indigo-300 mb-2">계산된 Z-Score</p>
-                        <div id="zScoreVal" class="text-7xl font-black mb-4">1.50</div>
-                        <div id="zFormula" class="text-xs font-mono text-indigo-200 mb-6 bg-black/20 py-2 rounded">
-                            $$Z = \frac{x - m}{\sigma}$$
-                        </div>
-                        <div id="statusBadge" class="inline-block px-4 py-1 rounded-full text-xs font-bold mb-4 bg-emerald-500 text-white">정상 데이터</div>
-                        <div id="zDesc" class="text-sm text-indigo-100 leading-relaxed">
-                            상위 약 <strong>6.68%</strong> 지점입니다.
+                        <div class="text-right">
+                            <div id="statusBadge" class="badge bg-emerald-400 text-emerald-900 mb-2 uppercase">NORMAL</div>
+                            <p id="pRes" class="text-sm font-bold">상위 6.68%</p>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
-    </main>
 
-    <footer class="py-12 border-t border-slate-200 text-center text-slate-400 text-sm">
-        $\sigma$ Mastery: Data Analysis Learning Tool
-    </footer>
+        <!-- 섹션 6: 실제 계산 예시 (철수와 영희) -->
+        <section class="bg-slate-900 rounded-[2rem] p-10 text-white shadow-2xl relative overflow-hidden">
+            <h3 class="text-xl font-bold mb-8 flex items-center gap-2">
+                <span class="text-2xl">✍️</span> 실제 계산 예시 (평균 70, 편차 10)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+                <div class="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+                    <h4 class="font-bold text-indigo-300 border-b border-indigo-300/20 pb-2 italic">Case 1. 철수 (85점)</h4>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        평균(70)보다 15점 높으므로, 보폭(10)으로 나누면 <strong>1.5걸음 앞선 것</strong>입니다.
+                    </p>
+                    <div class="bg-black/20 p-4 rounded-xl font-mono text-center text-lg">
+                        $Z = \frac{85 - 70}{10} = \mathbf{1.5}$
+                    </div>
+                    <p class="text-xs text-emerald-400 font-bold italic">👉 상위 약 6.68% (정상 범주)</p>
+                </div>
+                <div class="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+                    <h4 class="font-bold text-rose-300 border-b border-rose-300/20 pb-2 italic">Case 2. 영희 (100점)</h4>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        평균(70)보다 무려 30점 높습니다. 보폭(10)으로 <strong>세 걸음이나 앞섰네요!</strong>
+                    </p>
+                    <div class="bg-black/20 p-4 rounded-xl font-mono text-center text-lg">
+                        $Z = \frac{100 - 70}{10} = \mathbf{3.0}$
+                    </div>
+                    <p class="text-xs text-rose-400 font-bold italic">👉 상위 약 0.13% (이상치/독보적)</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 섹션 7: Z-점수별 상위 % 위치 (이동 배치됨) -->
+        <section class="bg-indigo-50 rounded-[2rem] p-8 border border-indigo-100">
+            <h3 class="font-bold text-xl mb-6 flex items-center gap-2 text-indigo-900">
+                <span class="text-2xl">✨</span> Z-점수별 상위 % 위치 (마법의 구간)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-indigo-200">
+                    <div class="text-indigo-600 font-black text-2xl mb-1">$Z = 0$</div>
+                    <div class="text-sm font-bold text-slate-800 mb-1">정확히 평균</div>
+                    <div class="text-xs text-slate-500 underline decoration-indigo-200">상위 50%</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-indigo-200">
+                    <div class="text-indigo-600 font-black text-2xl mb-1">$Z = 1.0$</div>
+                    <div class="text-sm font-bold text-slate-800 mb-1">평균보다 한 걸음 앞섬</div>
+                    <div class="text-xs text-slate-500 underline decoration-indigo-200">상위 약 15.9%</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-indigo-200">
+                    <div class="text-indigo-600 font-black text-2xl mb-1">$Z = 1.5$</div>
+                    <div class="text-sm font-bold text-slate-800 mb-1">평균보다 한 걸음 반 앞섬</div>
+                    <div class="text-xs text-slate-500 underline decoration-indigo-200">상위 약 6.68%</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-indigo-200">
+                    <div class="text-indigo-600 font-black text-2xl mb-1">$Z = 2.0$</div>
+                    <div class="text-sm font-bold text-slate-800 mb-1">평균보다 두 걸음 앞섬</div>
+                    <div class="text-xs text-slate-500 underline decoration-indigo-200">상위 약 2.28%</div>
+                </div>
+            </div>
+        </section>
+    </div>
 
     <script>
         function pdf(x, m, s) {
@@ -207,75 +296,51 @@
         function getZPercent(z) {
             if (z < -6.5) return 0.0;
             if (z > 6.5) return 1.0;
-            var factK = 1; var sum = 0; var term = 1; var k = 0;
-            while (Math.abs(term) > 0.0000000001) {
+            let factK = 1, sum = 0, term = 1, k = 0;
+            while (k < 100) {
                 term = .3989422804 * Math.pow(-1, k) * Math.pow(z, 2 * k + 1) / (Math.pow(2, k) * factK * (2 * k + 1));
                 sum += term; k++; factK *= k;
             }
             return 0.5 + sum;
         }
 
-        const conceptCtx = document.getElementById('conceptChart').getContext('2d');
-        let conceptChart = new Chart(conceptCtx, {
+        const ctx = document.getElementById('distChart').getContext('2d');
+        let distChart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: Array.from({length: 101}, (_, i) => i),
                 datasets: [{
                     data: Array.from({length: 101}, (_, i) => pdf(i, 50, 15)),
-                    borderColor: '#4f46e5',
-                    borderWidth: 3,
-                    pointRadius: 0,
-                    fill: true,
-                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                    tension: 0.4
+                    borderColor: '#6366f1', borderWidth: 3, pointRadius: 0, fill: true, backgroundColor: 'rgba(99, 102, 241, 0.1)', tension: 0.4
                 }]
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: { x: { display: false }, y: { display: false } },
-                plugins: { legend: { display: false } }
-            }
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: false }, y: { display: false, max: 0.09 } }, plugins: { legend: { display: false } } }
         });
 
         document.getElementById('sdSlider').addEventListener('input', (e) => {
-            const val = parseFloat(e.target.value);
-            conceptChart.data.datasets[0].data = Array.from({length: 101}, (_, i) => pdf(i, 50, val));
-            conceptChart.update();
+            const s = parseFloat(e.target.value);
+            distChart.data.datasets[0].data = Array.from({length: 101}, (_, i) => pdf(i, 50, s));
+            distChart.update('none');
         });
 
-        document.getElementById('calcZBtn').addEventListener('click', () => {
-            const m = parseFloat(document.getElementById('inputMean').value);
-            const s = parseFloat(document.getElementById('inputSD').value);
-            const x = parseFloat(document.getElementById('inputX').value);
-            
-            if (s <= 0) return;
-
+        function updateZ() {
+            const m = parseFloat(document.getElementById('mIn').value);
+            const s = parseFloat(document.getElementById('sIn').value);
+            const x = parseFloat(document.getElementById('xIn').value);
+            if (isNaN(m) || isNaN(s) || isNaN(x) || s <= 0) return;
             const z = (x - m) / s;
-            const percent = (1 - getZPercent(z)) * 100;
-
-            document.getElementById('zScoreVal').innerText = z.toFixed(2);
-            document.getElementById('zFormula').innerText = `$$Z = \\frac{${x} - ${m}}{${s}} = ${z.toFixed(2)}$$`;
-            
+            const p = (1 - getZPercent(z)) * 100;
+            document.getElementById('zRes').innerText = z.toFixed(2);
+            document.getElementById('pRes').innerText = `상위 ${p.toFixed(2)}%`;
             const badge = document.getElementById('statusBadge');
-            const card = document.getElementById('zResultCard');
-            if (Math.abs(z) >= 3) {
-                badge.innerText = "이상치(Outlier)";
-                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-bold mb-4 bg-red-500 text-white";
-                card.style.borderTopColor = "#ef4444";
-            } else if (Math.abs(z) > 1.96) {
-                badge.innerText = "주의 (특이 사례)";
-                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-bold mb-4 bg-yellow-500 text-white";
-                card.style.borderTopColor = "#f59e0b";
-            } else {
-                badge.innerText = "정상 데이터";
-                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-bold mb-4 bg-emerald-500 text-white";
-                card.style.borderTopColor = "#10b981";
-            }
+            const absZ = Math.abs(z);
+            if (absZ >= 3) { badge.innerText = "OUTLIER"; badge.className = "badge bg-rose-400 text-rose-900 mb-2 uppercase"; }
+            else if (absZ >= 1.96) { badge.innerText = "WARNING"; badge.className = "badge bg-orange-400 text-orange-900 mb-2 uppercase"; }
+            else { badge.innerText = "NORMAL"; badge.className = "badge bg-emerald-400 text-emerald-900 mb-2 uppercase"; }
+        }
 
-            document.getElementById('zDesc').innerHTML = `상위 약 <strong>${percent.toFixed(2)}%</strong> 지점입니다.`;
-            if (window.MathJax) MathJax.typesetPromise();
-        });
+        ['mIn', 'sIn', 'xIn'].forEach(id => document.getElementById(id).addEventListener('input', updateZ));
+        updateZ();
     </script>
 </body>
 </html>
